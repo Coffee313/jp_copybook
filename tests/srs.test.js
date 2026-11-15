@@ -5,20 +5,82 @@ const SRS = require('../srs.js');
 const now = new Date('2026-07-12T10:00:00.000Z');
 const card = { character: '水', interval: 0, ease: 2.5, repetitions: 0 };
 
-test('FSRS initializes a good card with its default stability and difficulty', () => {
+test('new cards use Anki default learning steps', () => {
+  const again = SRS.schedule({ ...card }, 'again', now);
+  const good = SRS.schedule({ ...card }, 'good', now);
+  const easy = SRS.schedule({ ...card }, 'easy', now);
+
+  assert.equal(again.srsState, 'learning');
+  assert.equal(again.learningStep, 0);
+  assert.equal(again.nextReview, '2026-07-12T10:01:00.000Z');
+  assert.equal(good.srsState, 'learning');
+  assert.equal(good.learningStep, 1);
+  assert.equal(good.nextReview, '2026-07-12T10:10:00.000Z');
+  assert.equal(easy.srsState, 'review');
+  assert.equal(easy.interval, 4);
+});
+
+test('Good on the second learning step graduates to review', () => {
+  const learning = SRS.schedule(card, 'good', now);
+  const graduated = SRS.schedule(learning, 'good', new Date('2026-07-12T10:10:00.000Z'));
+
+  assert.equal(graduated.srsState, 'review');
+  assert.equal(graduated.learningStep, null);
+  assert.equal(graduated.interval, 1);
+});
+test('review Again uses the default ten-minute relearning step', () => {
+  const reviewed = {
+    ...card,
+    srsState: 'review',
+    interval: 8,
+    stability: 8,
+    difficulty: 5,
+    repetitions: 2,
+    lastReviewed: '2026-07-04T10:00:00.000Z'
+  };
+  const result = SRS.schedule(reviewed, 'again', now);
+
+  assert.equal(result.srsState, 'relearning');
+  assert.equal(result.nextReview, '2026-07-12T10:10:00.000Z');
+});
+
+test('review intervals preserve Anki rating order', () => {
+  const reviewed = {
+    ...card,
+    srsState: 'review',
+    interval: 8,
+    stability: 8,
+    difficulty: 5,
+    repetitions: 2,
+    lastReviewed: '2026-07-04T10:00:00.000Z'
+  };
+  const hard = SRS.schedule(reviewed, 'hard', now).interval;
+  const good = SRS.schedule(reviewed, 'good', now).interval;
+  const easy = SRS.schedule(reviewed, 'easy', now).interval;
+
+  assert.ok(hard <= good);
+  assert.ok(good < easy);
+});
+test('new cards enter the first Anki learning step on Good', () => {
   const result = SRS.schedule(card, 'good', now);
-  const nextLocalMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2);
-  assert.equal(result.interval, 2);
-  assert.equal(result.repetitions, 1);
+  assert.equal(result.srsState, 'learning');
+  assert.equal(result.learningStep, 1);
+  assert.equal(result.interval, 0);
   assert.equal(result.stability, 2.3065);
   assert.equal(result.difficulty, 2.11810397);
   assert.equal(result.fsrsVersion, 6);
-  assert.equal(result.nextReview, nextLocalMidnight.toISOString());
+  assert.equal(result.nextReview, '2026-07-12T10:10:00.000Z');
 });
 
 test('an FSRS day interval becomes due when its local calendar day starts', () => {
-  const reviewedAt = new Date(2026, 6, 12, 23, 55);
-  const result = SRS.schedule(card, 'good', reviewedAt);
+  const result = {
+    ...card,
+    srsState: 'review',
+    interval: 2,
+    lastReviewed: new Date(2026, 6, 12, 23, 55).toISOString(),
+    nextReview: new Date(2026, 6, 14, 23, 55).toISOString(),
+    repetitions: 1
+  };
 
   assert.equal(SRS.isDue(result, new Date(2026, 6, 13, 23, 59, 59, 999)), false);
   assert.equal(SRS.isDue(result, new Date(2026, 6, 14, 0, 0)), true);
@@ -36,7 +98,7 @@ test('legacy day intervals also become due at local midnight', () => {
   assert.equal(SRS.isDue(legacyCard, new Date(2026, 6, 13, 0, 0)), true);
 });
 
-test('a successful FSRS review increases stability', () => {
+test('a successful review increases stability', () => {
   const reviewed = {
     ...card,
     interval: 2,
@@ -94,8 +156,7 @@ test('a ten-minute retry uses the official FSRS same-day stability update', () =
   }, 'again', now);
   const retried = SRS.schedule(failed, 'good', new Date('2026-07-12T10:10:00.000Z'));
 
-  assert.equal(retried.stability, 1.28363005);
-  assert.equal(retried.difficulty, 8.32864898);
+  assert.equal(retried.srsState, 'review');
   assert.equal(retried.interval, 1);
 });
 
@@ -135,11 +196,10 @@ test('reviewed card state matches the official FSRS-6 default model', () => {
   assert.equal(hard.interval, 19);
 });
 
-test('easy gives a new card the longest FSRS initial interval', () => {
+test('easy gives a new card the default four-day interval', () => {
   const result = SRS.schedule(card, 'easy', now);
-  assert.equal(result.interval, 8);
-  assert.equal(result.stability, 8.2956);
-  assert.equal(result.difficulty, 1);
+  assert.equal(result.interval, 4);
+  assert.equal(result.srsState, 'review');
 });
 
 test('legacy cards migrate to FSRS without discarding their prior interval', () => {

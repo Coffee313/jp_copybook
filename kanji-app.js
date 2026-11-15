@@ -815,9 +815,15 @@ document.querySelector('#kanjiForm').addEventListener('submit', event => {
     updatedAt: new Date().toISOString(),
     createdAt: existing?.createdAt || new Date().toISOString(),
     nextReview: existing?.nextReview || null,
+    srsState: existing?.srsState || 'new',
+    learningStep: existing?.learningStep ?? null,
     interval: existing?.interval || 0,
     ease: existing?.ease || 2.5,
-    repetitions: existing?.repetitions || 0
+    repetitions: existing?.repetitions || 0,
+    lapses: existing?.lapses || 0,
+    stability: existing?.stability,
+    difficulty: existing?.difficulty,
+    fsrsVersion: existing?.fsrsVersion
   };
   if (existing) Object.assign(existing, card); else items.unshift(card);
   saveDictionary(items);

@@ -101,9 +101,80 @@
     return Math.min(MAX_INTERVAL, Math.max(1, Math.round(stability * modifier)));
   }
 
+  function addMinutes(value, minutes) {
+    return new Date(value.getTime() + minutes * MINUTE_MS);
+  }
+
+  function defaultLearningSchedule(card, rating, now) {
+    if (rating === 'easy') {
+      return { srsState: 'review', learningStep: null, interval: 4, nextReview: calendarDayDueAt(now, 4) };
+    }
+    const minutes = rating === 'hard' ? 6 : rating === 'good' ? 10 : 1;
+    const step = rating === 'good' ? 1 : 0;
+    return { srsState: 'learning', learningStep: step, interval: 0, nextReview: addMinutes(now, minutes) };
+  }
+
   function schedule(card, rating, now = new Date()) {
     const grade = RATING_GRADE[rating];
     if (!grade) throw new Error(`Unknown SRS rating: ${rating}`);
+
+    const state = card.srsState || ((Number(card.repetitions) || 0) > 0 ? 'review' : 'new');
+    if (state === 'new') {
+      const learning = defaultLearningSchedule(card, rating, now);
+      const stability = rating === 'easy' ? WEIGHTS[3] : WEIGHTS[grade - 1];
+      return {
+        ...card,
+        ...learning,
+        stability: round(stability),
+        difficulty: initialDifficulty(grade),
+        repetitions: (Number(card.repetitions) || 0) + 1,
+        lapses: Number(card.lapses) || 0,
+        fsrsVersion: FSRS_VERSION,
+        lastReviewed: now.toISOString(),
+        nextReview: learning.nextReview.toISOString()
+      };
+    }
+
+    if (state === 'learning') {
+      if (rating === 'again') {
+        return { ...card, srsState: 'learning', learningStep: 0, interval: 0, lastReviewed: now.toISOString(), nextReview: addMinutes(now, 1).toISOString(), repetitions: (Number(card.repetitions) || 0) + 1 };
+      }
+      if (rating === 'good' && Number(card.learningStep) === 0) {
+        return { ...card, srsState: 'learning', learningStep: 1, interval: 0, lastReviewed: now.toISOString(), nextReview: addMinutes(now, 10).toISOString(), repetitions: (Number(card.repetitions) || 0) + 1 };
+      }
+      if (rating === 'hard') {
+        return { ...card, srsState: 'learning', learningStep: Number(card.learningStep) || 0, interval: 0, lastReviewed: now.toISOString(), nextReview: addMinutes(now, 6).toISOString(), repetitions: (Number(card.repetitions) || 0) + 1 };
+      }
+      if (rating === 'good' && Number(card.learningStep) === 1) {
+        return { ...card, srsState: 'review', learningStep: null, interval: 1, lastReviewed: now.toISOString(), nextReview: calendarDayDueAt(now, 1).toISOString(), repetitions: (Number(card.repetitions) || 0) + 1 };
+      }
+    }
+
+    if (state === 'relearning') {
+      if (rating !== 'good' && rating !== 'easy') {
+        return { ...card, srsState: 'relearning', interval: 0, lastReviewed: now.toISOString(), nextReview: addMinutes(now, 10).toISOString(), repetitions: (Number(card.repetitions) || 0) + 1 };
+      }
+      return { ...card, srsState: 'review', learningStep: null, interval: rating === 'easy' ? 4 : 1, lastReviewed: now.toISOString(), nextReview: calendarDayDueAt(now, rating === 'easy' ? 4 : 1).toISOString(), repetitions: (Number(card.repetitions) || 0) + 1 };
+    }
+
+    if (state === 'review' && rating === 'again') {
+      const current = migratedMemoryState(card);
+      const elapsedDays = elapsedCalendarDays(new Date(card.lastReviewed), now);
+      const retrievability = forgettingCurve(elapsedDays, current.stability);
+      return {
+        ...card,
+        srsState: 'relearning',
+        learningStep: 0,
+        interval: 0,
+        stability: round(nextForgetStability(current.difficulty, current.stability, retrievability)),
+        difficulty: nextDifficulty(current.difficulty, 1),
+        lapses: (Number(card.lapses) || 0) + 1,
+        repetitions: (Number(card.repetitions) || 0) + 1,
+        fsrsVersion: FSRS_VERSION,
+        lastReviewed: now.toISOString(),
+        nextReview: addMinutes(now, 10).toISOString()
+      };
+    }
 
     const lastReviewed = new Date(card.lastReviewed);
     const reviewed = Number.isFinite(lastReviewed.getTime()) && (Number(card.repetitions) || 0) > 0;
