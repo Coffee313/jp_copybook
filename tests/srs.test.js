@@ -251,6 +251,12 @@ test('completing Test myself leaves every SRS timing field unchanged', () => {
   assert.deepEqual(SRS.completeReview(scheduledCard, 'again', true, now), scheduledCard);
 });
 
+test('failed review cards return to the current practice queue', () => {
+  assert.equal(SRS.shouldRequeueReview('again'), true);
+  assert.equal(SRS.shouldRequeueReview('hard'), false);
+  assert.equal(SRS.shouldRequeueReview('good'), false);
+  assert.equal(SRS.shouldRequeueReview('again', true), false);
+});
 test('review advances only after a fully correct drawing', () => {
   assert.equal(SRS.shouldAdvanceReview('good'), true);
   assert.equal(SRS.shouldAdvanceReview('hard'), false);

@@ -234,6 +234,10 @@
     return rating === 'good';
   }
 
+  function shouldRequeueReview(rating, selfTest = false) {
+    return !selfTest && rating === 'again';
+  }
+
   function nextReviewMode(mode, rating) {
     if (rating !== 'good') return 'guided';
     if (mode === 'guided') return 'confirm';
@@ -294,7 +298,7 @@
   }
 
   return {
-    schedule, isDue, completeReview, shouldAdvanceReview, nextReviewMode, classifyDrawing,
+    schedule, isDue, completeReview, shouldAdvanceReview, shouldRequeueReview, nextReviewMode, classifyDrawing,
     DAY_MS, MINUTE_MS, REQUEST_RETENTION, FSRS_VERSION
   };
 });

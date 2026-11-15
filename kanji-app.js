@@ -1652,6 +1652,7 @@ document.querySelector('#checkDrawing').addEventListener('click', () => {
             items[storedIndex] = completed;
             saveDictionary(items);
             renderDictionary();
+            if (SRS.shouldRequeueReview(reviewCardRating, reviewSelfTest)) reviewQueue.push({ ...completed });
           }
         }
         renderReviewWordCells(targets);
