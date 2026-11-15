@@ -27,6 +27,15 @@
     );
   }
 
+  // FSRS/Anki elapsed_days is based on collection calendar dates, not on a
+  // 24-hour duration. A review at 23:55 followed by one at 00:05 is already
+  // one day later for scheduling purposes.
+  function elapsedCalendarDays(reviewedAt, now) {
+    const reviewedDay = new Date(reviewedAt.getFullYear(), reviewedAt.getMonth(), reviewedAt.getDate());
+    const currentDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((currentDay - reviewedDay) / DAY_MS));
+  }
+
   function rawInitialDifficulty(grade) {
     return round(WEIGHTS[4] - Math.exp((grade - 1) * WEIGHTS[5]) + 1);
   }
@@ -106,7 +115,7 @@
       difficulty = initialDifficulty(grade);
     } else {
       const current = migratedMemoryState(card);
-      const elapsedDays = Math.max(0, Math.floor((now.getTime() - lastReviewed.getTime()) / DAY_MS));
+      const elapsedDays = elapsedCalendarDays(lastReviewed, now);
       const retrievability = forgettingCurve(elapsedDays, current.stability);
       difficulty = nextDifficulty(current.difficulty, grade);
       stability = elapsedDays === 0

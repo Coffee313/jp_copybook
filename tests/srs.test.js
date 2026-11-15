@@ -52,6 +52,20 @@ test('a successful FSRS review increases stability', () => {
   assert.equal(result.repetitions, 2);
 });
 
+test('FSRS elapsed days follows calendar dates across midnight', () => {
+  const reviewed = {
+    ...card,
+    interval: 8,
+    stability: 8,
+    difficulty: 5,
+    repetitions: 2,
+    lastReviewed: '2026-07-12T23:55:00'
+  };
+  const result = SRS.schedule(reviewed, 'good', new Date('2026-07-13T00:10:00'));
+
+  assert.ok(result.stability > reviewed.stability);
+});
+
 test('again records an FSRS lapse and schedules a ten minute retry', () => {
   const result = SRS.schedule({
     ...card,
