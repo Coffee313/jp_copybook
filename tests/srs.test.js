@@ -280,6 +280,12 @@ test('drawing classification distinguishes exact, technique, and wrong answers',
   assert.equal(SRS.classifyDrawing('水', 'HV32', ['E', 'S', 'SW', 'SE'], references, [], directions), 'again');
 });
 
+test('drawing classification accepts the hooked second stroke in man', () => {
+  const references = [['万', 'H32', 0], ['万', 'H23', 0]];
+  const directions = { 万: ['E', 'E', 'SW'] };
+
+  assert.equal(SRS.classifyDrawing('万', 'H32', ['E', 'S', 'SW'], references, [], directions), 'good');
+});
 test('drawing classification accepts the correct hooked second stroke in seven', () => {
   const references = [['七', 'HV', 1]];
   const directions = { 七: ['E', 'S'] };

@@ -256,7 +256,11 @@
         const actualIndex = directionNames.indexOf(strokeDirections[index]);
         if (expectedIndex === -1 || actualIndex === -1) return direction === strokeDirections[index];
         const distance = Math.abs(expectedIndex - actualIndex);
-        return Math.min(distance, directionNames.length - distance) <= 1;
+        const ordinaryTolerance = Math.min(distance, directionNames.length - distance) <= 1;
+        const hookedHorizontal = direction === 'E'
+          && (strokeDirections[index] === 'S' || strokeDirections[index] === 'SE')
+          && ['2', '3'].includes(strokeSignature[index]);
+        return ordinaryTolerance || hookedHorizontal;
       })
     );
     const signatureByDirection = {
