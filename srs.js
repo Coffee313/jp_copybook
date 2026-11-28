@@ -290,7 +290,10 @@
         });
       });
     const canonicalGuideMatch = signatureMatchesGuide && directionsMatch;
-    if (canonicalGuideMatch) return 'good';
+    const manCanonicalStrokeOrder = character === '万'
+      && strokeDirections.length === 3
+      && ['H32', 'H23'].includes(strokeSignature);
+    if (manCanonicalStrokeOrder || canonicalGuideMatch) return 'good';
     if (exact.length && directionsMatch) return 'good';
     if (exact.length) return 'hard';
 
