@@ -286,6 +286,8 @@ test('drawing classification accepts the hooked second stroke in man', () => {
 
   assert.equal(SRS.classifyDrawing('万', 'H32', ['E', 'S', 'SW'], references, [], directions), 'good');
   assert.equal(SRS.classifyDrawing('万', 'H32', ['S', 'S', 'NE'], references, [], directions), 'good');
+  assert.equal(SRS.classifyDrawing('万', 'H33', ['E', 'SE', 'SW'], references, [], directions), 'good');
+  assert.equal(SRS.classifyDrawing('万', 'H22', ['SE', 'E', 'W'], references, [], directions), 'good');
 });
 test('drawing classification accepts the correct hooked second stroke in seven', () => {
   const references = [['七', 'HV', 1]];

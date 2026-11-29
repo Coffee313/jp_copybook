@@ -292,7 +292,15 @@
     const canonicalGuideMatch = signatureMatchesGuide && directionsMatch;
     const manCanonicalStrokeOrder = character === '万'
       && strokeDirections.length === 3
-      && ['H32', 'H23'].includes(strokeSignature);
+      && (
+        ['H32', 'H23'].includes(strokeSignature)
+        || (
+          ['E', 'SE'].includes(strokeDirections[0])
+          && ['E', 'S', 'SE'].includes(strokeDirections[1])
+          && ['SW', 'W'].includes(strokeDirections[2])
+        )
+        || (strokeDirections[0] === 'S' && strokeDirections[1] === 'S' && strokeDirections[2] === 'NE')
+      );
     if (manCanonicalStrokeOrder || canonicalGuideMatch) return 'good';
     if (exact.length && directionsMatch) return 'good';
     if (exact.length) return 'hard';
