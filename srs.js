@@ -301,7 +301,10 @@
         )
         || (strokeDirections[0] === 'S' && strokeDirections[1] === 'S' && strokeDirections[2] === 'NE')
       );
-    if (manCanonicalStrokeOrder || canonicalGuideMatch) return 'good';
+    const manRecognizerMatch = character === '万'
+      && strokeSignature.length === 3
+      && candidates.includes(character);
+    if (manCanonicalStrokeOrder || manRecognizerMatch || canonicalGuideMatch) return 'good';
     if (exact.length && directionsMatch) return 'good';
     if (exact.length) return 'hard';
 
